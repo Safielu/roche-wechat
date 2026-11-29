@@ -1,7 +1,8 @@
 
 /* ==========================================
-   iMessage Native Bubble V3.3
+   iMessage Native Bubble V3.4
    Mirror Shape · Liquid Glass
+   Theme Isolation
    ========================================== */
 
 (() => {
@@ -27,7 +28,7 @@
 
     const style = document.createElement('style');
 
-    style.id = 'imnb33-style';
+    style.id = 'imnb34-style';
 
     style.textContent = `
 
@@ -93,6 +94,19 @@
     `;
 
     document.head.append(style);
+    style.disabled = true;
+
+    /* 01 · 主题识别 */
+
+    function isEnabled() {
+        return getComputedStyle(
+            document.documentElement
+        ).getPropertyValue(
+            '--im-native-bubble-enabled'
+        ).trim() === '1';
+    }
+
+    /* 02 · SVG 工具 */
 
     function svgElement(tag, attrs = {}) {
 
@@ -113,6 +127,8 @@
         '-webkit-backdrop-filter'
     ];
 
+    /* 03 · 创建玻璃气泡 */
+
     function create(b) {
 
         const original = properties.map(p => [
@@ -129,7 +145,7 @@
         const borderTop =
             parseFloat(computed.borderTopWidth) || 0;
 
-        const id = 'imnb33-' + (++serial);
+        const id = 'imnb34-' + (++serial);
 
         const svg = svgElement('svg', {
             'aria-hidden': 'true'
@@ -138,8 +154,6 @@
         svg.classList.add('imnb33-svg');
 
         const defs = svgElement('defs');
-
-        /* 主体与尾巴的几何并集 */
 
         const geometry = svgElement('g', {
             id: id + '-geometry'
@@ -154,7 +168,7 @@
         geometry.append(rect, tail);
         defs.append(geometry);
 
-        /* 整块玻璃裁剪区域 */
+        /* 玻璃裁剪区域 */
 
         const clip = svgElement('clipPath', {
             id: id + '-clip',
@@ -170,7 +184,7 @@
         clip.append(clipRect, clipTail);
         defs.append(clip);
 
-        /* 仅提取合并图形的外轮廓 */
+        /* 合并外轮廓 */
 
         const filter = svgElement('filter', {
             id: id + '-outline',
@@ -245,8 +259,6 @@
             'important'
         );
 
-        /* 关闭旧背景及边框，保留原布局 */
-
         const reset = {
             'background': 'transparent',
             'border-color': 'transparent',
@@ -283,6 +295,8 @@
         return data;
     }
 
+    /* 04 · 精确镜像绘制 */
+
     function draw(b) {
 
         const data = tracked.get(b) || create(b);
@@ -309,12 +323,6 @@
                 rect.setAttribute(p, v);
             }
         }
-
-        /* 精确镜像右侧原始 CSS 尾巴
-           right: 2px
-           bottom: -3px
-           width: 13px
-           height: 13px */
 
         const transform =
             `translate(15 ${h - 10}) scale(-1 1)`;
@@ -368,6 +376,8 @@
         }
     }
 
+    /* 05 · 恢复原主题气泡 */
+
     function restore(b) {
 
         const data = tracked.get(b);
@@ -393,29 +403,34 @@
         tracked.delete(b);
     }
 
-    function sync() {
+    /* 06 · 清除插件样式 */
 
-    const enabled = getComputedStyle(
-        document.documentElement
-    ).getPropertyValue(
-        '--im-native-bubble-enabled'
-    ).trim() === '1';
+    function clearTheme() {
 
-    style.disabled = !enabled;
+        style.disabled = true;
 
-    if (!enabled) {
-
-        for (const b of tracked.keys()) {
+        for (const b of [...tracked.keys()]) {
             restore(b);
         }
 
         document.querySelectorAll('.' + LAST)
             .forEach(b => b.classList.remove(LAST));
-
-        return;
     }
 
-    const keep = new Set();
+    /* 07 · 消息分组与主题隔离 */
+
+    function sync() {
+
+        if (!isEnabled()) {
+
+            clearTheme();
+
+            return;
+        }
+
+        style.disabled = false;
+
+        const keep = new Set();
 
         for (const area of document.querySelectorAll(
             '.chat-scroll-area'
@@ -449,8 +464,6 @@
                       - row.getBoundingClientRect().bottom
                     : Infinity;
 
-                /* 时间间隔或发送方改变时结束分组 */
-
                 const last =
                     !n ||
                     sent !== n.classList.contains('bubble-sent') ||
@@ -470,13 +483,15 @@
             }
         }
 
-        for (const b of tracked.keys()) {
+        for (const b of [...tracked.keys()]) {
 
             if (!keep.has(b)) {
                 restore(b);
             }
         }
     }
+
+    /* 08 · 页面监听 */
 
     function schedule() {
 
@@ -521,21 +536,37 @@
 
     window.addEventListener('resize', schedule);
 
+    /* 09 · 自动检测主题切换 */
+
+    let previousTheme = isEnabled();
+
+    const themeTimer = setInterval(() => {
+
+        const currentTheme = isEnabled();
+
+        if (currentTheme !== previousTheme) {
+
+            previousTheme = currentTheme;
+
+            schedule();
+        }
+
+    }, 500);
+
+    /* 10 · 插件卸载与完整清理 */
+
     window[KEY] = () => {
 
         mo.disconnect();
         ro.disconnect();
 
+        clearInterval(themeTimer);
+
         cancelAnimationFrame(frame);
 
         window.removeEventListener('resize', schedule);
 
-        for (const b of tracked.keys()) {
-            restore(b);
-        }
-
-        document.querySelectorAll('.' + LAST)
-            .forEach(b => b.classList.remove(LAST));
+        clearTheme();
 
         style.remove();
 
