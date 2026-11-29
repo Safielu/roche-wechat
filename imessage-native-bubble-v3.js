@@ -395,7 +395,27 @@
 
     function sync() {
 
-        const keep = new Set();
+    const enabled = getComputedStyle(
+        document.documentElement
+    ).getPropertyValue(
+        '--im-native-bubble-enabled'
+    ).trim() === '1';
+
+    style.disabled = !enabled;
+
+    if (!enabled) {
+
+        for (const b of tracked.keys()) {
+            restore(b);
+        }
+
+        document.querySelectorAll('.' + LAST)
+            .forEach(b => b.classList.remove(LAST));
+
+        return;
+    }
+
+    const keep = new Set();
 
         for (const area of document.querySelectorAll(
             '.chat-scroll-area'
