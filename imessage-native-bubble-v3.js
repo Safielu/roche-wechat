@@ -1,97 +1,251 @@
 
-/* iMessage Native Bubble V3.2 */
-(()=>{
-'use strict';
+/* ==========================================
+   iMessage Native Bubble V3.3
+   Mirror Shape · Liquid Glass
+   ========================================== */
 
-const key = '__imnb3';
-window[key]?.();
+(() => {
+    'use strict';
 
-const ns = 'http://www.w3.org/2000/svg';
-const cls = 'imnb3-tail';
-const shape = 'imnb3-shape';
+    const KEY = '__imnb3';
 
-const style = document.createElement('style');
+    if (typeof window[KEY] === 'function') {
+        window[KEY]();
+    }
 
-style.textContent = `
-.chat-scroll-area .chat-message-row .bubble-received.imnb3-tail {
-    isolation: isolate !important;
-    overflow: visible !important;
-    position: relative !important;
-}
+    const NS = 'http://www.w3.org/2000/svg';
+    const CLASS = 'imnb33-tail';
+    const LAST = 'imnb33-last';
 
-.chat-scroll-area .chat-message-row .bubble-received.imnb3-tail::before,
-.chat-scroll-area .chat-message-row .bubble-received.imnb3-tail::after {
-    content: none !important;
-    display: none !important;
-    border-image: none !important;
-}
+    const TAIL =
+        'M 0 0 H 13 C 10 5 9 9 12 12 Q 12 14 9 12 C 5 10 2 7 0 7 Z';
 
-.imnb3-shape {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    overflow: visible !important;
-    max-width: none !important;
-    pointer-events: none !important;
-    z-index: -1 !important;
-    display: block !important;
-}
+    const tracked = new Map();
 
-.chat-scroll-area .chat-message-row:has(.bubble-sent)
-.bubble-sent.imnb3-last.imnb3-last::after {
-    display: block !important;
-}
+    let serial = 0;
+    let frame = 0;
 
-.chat-scroll-area .chat-message-row:has(.bubble-sent)
-.bubble-sent:not(.imnb3-last)::after {
-    display: none !important;
-}
-`;
+    const style = document.createElement('style');
 
-document.head.append(style);
+    style.id = 'imnb33-style';
 
-const saved = new Map();
-let frame = 0;
+    style.textContent = `
 
-const props = [
-    'background',
-    'border-color',
-    'border-image',
-    'backdrop-filter',
-    '-webkit-backdrop-filter'
-];
+    .chat-scroll-area
+    .chat-message-row
+    .bubble-received.imnb33-tail {
+        position: relative !important;
+        isolation: isolate !important;
+        overflow: visible !important;
+    }
 
-function restore(b) {
-    b.querySelectorAll(':scope > .' + shape)
-        .forEach(s => s.remove());
+    .chat-scroll-area
+    .chat-message-row
+    .bubble-received.imnb33-tail::before,
 
-    b.classList.remove(cls);
+    .chat-scroll-area
+    .chat-message-row
+    .bubble-received.imnb33-tail::after {
+        content: none !important;
+        display: none !important;
+        background: none !important;
+    }
 
-    const old = saved.get(b);
+    .imnb33-glass {
+        position: absolute !important;
+        pointer-events: none !important;
+        z-index: -2 !important;
 
-    if (old) {
-        for (const [p, v, priority] of old) {
-            if (v) {
-                b.style.setProperty(p, v, priority);
-            } else {
-                b.style.removeProperty(p);
-            }
+        background:
+            var(--im-received, rgba(0,0,0,.28))
+            !important;
+
+        backdrop-filter:
+            var(--im-blur, blur(12px) saturate(115%))
+            !important;
+
+        -webkit-backdrop-filter:
+            var(--im-blur, blur(12px) saturate(115%))
+            !important;
+    }
+
+    .imnb33-svg {
+        position: absolute !important;
+        display: block !important;
+        overflow: visible !important;
+        max-width: none !important;
+        pointer-events: none !important;
+        z-index: -1 !important;
+    }
+
+    .chat-scroll-area
+    .chat-message-row:has(.bubble-sent)
+    .bubble-sent.imnb33-last.imnb33-last.imnb33-last::after {
+        display: block !important;
+    }
+
+    .chat-scroll-area
+    .chat-message-row
+    .bubble-sent:not(.imnb33-last)::after {
+        display: none !important;
+    }
+
+    `;
+
+    document.head.append(style);
+
+    function svgElement(tag, attrs = {}) {
+
+        const el = document.createElementNS(NS, tag);
+
+        for (const [key, value] of Object.entries(attrs)) {
+            el.setAttribute(key, value);
         }
 
-        saved.delete(b);
-        ro.unobserve(b);
+        return el;
     }
-}
 
-function draw(b) {
+    const properties = [
+        'background',
+        'border-color',
+        'border-image',
+        'backdrop-filter',
+        '-webkit-backdrop-filter'
+    ];
 
-    if (!saved.has(b)) {
+    function create(b) {
 
-        saved.set(b, props.map(p => [
+        const original = properties.map(p => [
             p,
             b.style.getPropertyValue(p),
             b.style.getPropertyPriority(p)
-        ]));
+        ]);
+
+        const computed = getComputedStyle(b);
+
+        const borderLeft =
+            parseFloat(computed.borderLeftWidth) || 0;
+
+        const borderTop =
+            parseFloat(computed.borderTopWidth) || 0;
+
+        const id = 'imnb33-' + (++serial);
+
+        const svg = svgElement('svg', {
+            'aria-hidden': 'true'
+        });
+
+        svg.classList.add('imnb33-svg');
+
+        const defs = svgElement('defs');
+
+        /* 主体与尾巴的几何并集 */
+
+        const geometry = svgElement('g', {
+            id: id + '-geometry'
+        });
+
+        const rect = svgElement('rect');
+
+        const tail = svgElement('path', {
+            d: TAIL
+        });
+
+        geometry.append(rect, tail);
+        defs.append(geometry);
+
+        /* 整块玻璃裁剪区域 */
+
+        const clip = svgElement('clipPath', {
+            id: id + '-clip',
+            clipPathUnits: 'userSpaceOnUse'
+        });
+
+        const clipRect = svgElement('rect');
+
+        const clipTail = svgElement('path', {
+            d: TAIL
+        });
+
+        clip.append(clipRect, clipTail);
+        defs.append(clip);
+
+        /* 仅提取合并图形的外轮廓 */
+
+        const filter = svgElement('filter', {
+            id: id + '-outline',
+            x: '-25%',
+            y: '-50%',
+            width: '150%',
+            height: '200%',
+            'color-interpolation-filters': 'sRGB'
+        });
+
+        filter.append(
+
+            svgElement('feMorphology', {
+                in: 'SourceAlpha',
+                operator: 'dilate',
+                radius: '.375',
+                result: 'outer'
+            }),
+
+            svgElement('feMorphology', {
+                in: 'SourceAlpha',
+                operator: 'erode',
+                radius: '.375',
+                result: 'inner'
+            }),
+
+            svgElement('feComposite', {
+                in: 'outer',
+                in2: 'inner',
+                operator: 'out',
+                result: 'edge'
+            }),
+
+            svgElement('feFlood', {
+                'flood-color': '#ffffff',
+                'flood-opacity': '.28',
+                result: 'color'
+            }),
+
+            svgElement('feComposite', {
+                in: 'color',
+                in2: 'edge',
+                operator: 'in'
+            })
+        );
+
+        defs.append(filter);
+
+        const outline = svgElement('use', {
+            href: '#' + id + '-geometry',
+            fill: '#ffffff',
+            filter: `url(#${id}-outline)`
+        });
+
+        svg.append(defs, outline);
+
+        const glass = document.createElement('div');
+
+        glass.className = 'imnb33-glass';
+
+        glass.setAttribute('aria-hidden', 'true');
+
+        glass.style.setProperty(
+            'clip-path',
+            `url(#${id}-clip)`,
+            'important'
+        );
+
+        glass.style.setProperty(
+            '-webkit-clip-path',
+            `url(#${id}-clip)`,
+            'important'
+        );
+
+        /* 关闭旧背景及边框，保留原布局 */
 
         const reset = {
             'background': 'transparent',
@@ -105,198 +259,269 @@ function draw(b) {
             b.style.setProperty(p, v, 'important');
         }
 
-        b.classList.add(cls);
+        b.classList.add(CLASS);
+
+        b.prepend(svg);
+        b.prepend(glass);
+
+        const data = {
+            original,
+            svg,
+            glass,
+            rect,
+            tail,
+            clipRect,
+            clipTail,
+            borderLeft,
+            borderTop
+        };
+
+        tracked.set(b, data);
+
         ro.observe(b);
+
+        return data;
     }
 
-    let s = b.querySelector(':scope > .' + shape);
+    function draw(b) {
 
-    if (!s) {
-        s = document.createElementNS(ns, 'svg');
-        s.classList.add(shape);
-        s.setAttribute('aria-hidden', 'true');
-        s.append(document.createElementNS(ns, 'path'));
-        b.prepend(s);
-    }
+        const data = tracked.get(b) || create(b);
 
-    const w = b.clientWidth;
-    const h = b.clientHeight;
+        const w = b.offsetWidth;
+        const h = b.offsetHeight;
 
-    if (!w || !h) return;
+        if (!w || !h) return;
 
-    const x = -.25;
-    const y = -.25;
-    const R = w + .25;
-    const B = h + .25;
+        const radius = Math.min(18, w / 2, h / 2);
 
-    const r = Math.min(18, w / 2, h / 2);
-    const k = .55228475;
+        const attrs = {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+            rx: radius,
+            ry: radius
+        };
 
-    /* 紧凑型左侧尾巴
-       参考右侧原始 CSS 曲线 */
+        for (const rect of [data.rect, data.clipRect]) {
 
-    const d = `
-        M ${x+r} ${y}
-        H ${R-r}
+            for (const [p, v] of Object.entries(attrs)) {
+                rect.setAttribute(p, v);
+            }
+        }
 
-        C ${R-r+k*r} ${y}
-          ${R} ${y+r-k*r}
-          ${R} ${y+r}
+        /* 精确镜像右侧原始 CSS 尾巴
+           right: 2px
+           bottom: -3px
+           width: 13px
+           height: 13px */
 
-        V ${B-r}
+        const transform =
+            `translate(15 ${h - 10}) scale(-1 1)`;
 
-        C ${R} ${B-r+k*r}
-          ${R-r+k*r} ${B}
-          ${R-r} ${B}
+        data.tail.setAttribute(
+            'transform',
+            transform
+        );
 
-        H ${x+r}
+        data.clipTail.setAttribute(
+            'transform',
+            transform
+        );
 
-        C ${x+10} ${B}
-          ${x+6} ${B+1}
-          ${x+3} ${B+3}
+        const width = w;
+        const height = h + 4;
 
-        Q ${x+1} ${B+4}
-          ${x+2} ${B+2}
+        data.svg.setAttribute('width', width);
+        data.svg.setAttribute('height', height);
 
-        C ${x+5} ${B-2}
-          ${x} ${B-6}
-          ${x} ${B-r}
+        data.svg.setAttribute(
+            'viewBox',
+            `0 0 ${width} ${height}`
+        );
 
-        V ${y+r}
+        for (const el of [data.svg, data.glass]) {
 
-        C ${x} ${y+r-k*r}
-          ${x+r-k*r} ${y}
-          ${x+r} ${y}
-
-        Z
-    `;
-
-    const attrs = {
-        width: w,
-        height: h,
-        viewBox: `0 0 ${w} ${h}`
-    };
-
-    for (const [p, v] of Object.entries(attrs)) {
-        s.setAttribute(p, v);
-    }
-
-    const pathAttrs = {
-        d,
-        fill: 'rgba(0,0,0,.28)',
-        stroke: 'rgba(255,255,255,.28)',
-        'stroke-width': '.75',
-        'stroke-linejoin': 'round'
-    };
-
-    for (const [p, v] of Object.entries(pathAttrs)) {
-        s.firstElementChild.setAttribute(p, v);
-    }
-}
-
-function schedule() {
-    if (!frame) {
-        frame = requestAnimationFrame(() => {
-            frame = 0;
-            sync();
-        });
-    }
-}
-
-const ro = new ResizeObserver(schedule);
-
-function sync() {
-
-    const keep = new Set();
-
-    for (const area of document.querySelectorAll('.chat-scroll-area')) {
-
-        const rows = [
-            ...area.querySelectorAll('.chat-message-row')
-        ];
-
-        for (let i = 0; i < rows.length; i++) {
-
-            const row = rows[i];
-
-            const b = row.querySelector(
-                '.bubble-sent,.bubble-received'
+            el.style.setProperty(
+                'left',
+                `${-data.borderLeft}px`,
+                'important'
             );
 
-            if (!b) continue;
-
-            const next = rows[i + 1];
-
-            const n = next?.querySelector(
-                '.bubble-sent,.bubble-received'
+            el.style.setProperty(
+                'top',
+                `${-data.borderTop}px`,
+                'important'
             );
 
-            const sent = b.classList.contains('bubble-sent');
-
-            const gap = next
-                ? next.getBoundingClientRect().top
-                  - row.getBoundingClientRect().bottom
-                : Infinity;
-
-            const last =
-                !n ||
-                sent !== n.classList.contains('bubble-sent') ||
-                gap > 12;
-
-            b.classList.toggle(
-                'imnb3-last',
-                sent && last
+            el.style.setProperty(
+                'width',
+                `${width}px`,
+                'important'
             );
 
-            if (!sent && last) {
-                keep.add(b);
-                draw(b);
+            el.style.setProperty(
+                'height',
+                `${height}px`,
+                'important'
+            );
+        }
+    }
+
+    function restore(b) {
+
+        const data = tracked.get(b);
+
+        if (!data) return;
+
+        data.svg.remove();
+        data.glass.remove();
+
+        b.classList.remove(CLASS);
+
+        for (const [p, v, priority] of data.original) {
+
+            if (v) {
+                b.style.setProperty(p, v, priority);
+            } else {
+                b.style.removeProperty(p);
+            }
+        }
+
+        ro.unobserve(b);
+
+        tracked.delete(b);
+    }
+
+    function sync() {
+
+        const keep = new Set();
+
+        for (const area of document.querySelectorAll(
+            '.chat-scroll-area'
+        )) {
+
+            const rows = [
+                ...area.querySelectorAll('.chat-message-row')
+            ];
+
+            for (let i = 0; i < rows.length; i++) {
+
+                const row = rows[i];
+
+                const b = row.querySelector(
+                    '.bubble-sent,.bubble-received'
+                );
+
+                if (!b) continue;
+
+                const next = rows[i + 1];
+
+                const n = next?.querySelector(
+                    '.bubble-sent,.bubble-received'
+                );
+
+                const sent =
+                    b.classList.contains('bubble-sent');
+
+                const gap = next
+                    ? next.getBoundingClientRect().top
+                      - row.getBoundingClientRect().bottom
+                    : Infinity;
+
+                /* 时间间隔或发送方改变时结束分组 */
+
+                const last =
+                    !n ||
+                    sent !== n.classList.contains('bubble-sent') ||
+                    gap > 12;
+
+                b.classList.toggle(
+                    LAST,
+                    sent && last
+                );
+
+                if (!sent && last) {
+
+                    keep.add(b);
+
+                    draw(b);
+                }
+            }
+        }
+
+        for (const b of tracked.keys()) {
+
+            if (!keep.has(b)) {
+                restore(b);
             }
         }
     }
 
-    for (const b of saved.keys()) {
-        if (!keep.has(b)) restore(b);
+    function schedule() {
+
+        if (frame) return;
+
+        frame = requestAnimationFrame(() => {
+
+            frame = 0;
+
+            sync();
+        });
     }
-}
 
-const mo = new MutationObserver(rs => {
+    const ro = new ResizeObserver(schedule);
 
-    if (rs.some(r =>
-        !r.target.closest?.('.' + shape) &&
-        [...r.addedNodes, ...r.removedNodes]
-            .some(n => !n.classList?.contains(shape))
-    )) {
-        schedule();
-    }
-});
+    const mo = new MutationObserver(records => {
 
-mo.observe(document.body, {
-    childList: true,
-    subtree: true
-});
+        const changed = records.some(r => {
 
-window.addEventListener('resize', schedule);
+            if (r.target.closest?.(
+                '.imnb33-svg,.imnb33-glass'
+            )) {
+                return false;
+            }
 
-window[key] = () => {
+            return [
+                ...r.addedNodes,
+                ...r.removedNodes
+            ].some(n =>
+                !n.classList?.contains('imnb33-svg') &&
+                !n.classList?.contains('imnb33-glass')
+            );
+        });
 
-    mo.disconnect();
-    ro.disconnect();
+        if (changed) schedule();
+    });
 
-    cancelAnimationFrame(frame);
+    mo.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
 
-    window.removeEventListener('resize', schedule);
+    window.addEventListener('resize', schedule);
 
-    for (const b of saved.keys()) restore(b);
+    window[KEY] = () => {
 
-    document.querySelectorAll('.imnb3-last')
-        .forEach(b => b.classList.remove('imnb3-last'));
+        mo.disconnect();
+        ro.disconnect();
 
-    style.remove();
+        cancelAnimationFrame(frame);
 
-    delete window[key];
-};
+        window.removeEventListener('resize', schedule);
 
-schedule();
+        for (const b of tracked.keys()) {
+            restore(b);
+        }
+
+        document.querySelectorAll('.' + LAST)
+            .forEach(b => b.classList.remove(LAST));
+
+        style.remove();
+
+        delete window[KEY];
+    };
+
+    schedule();
 
 })();
