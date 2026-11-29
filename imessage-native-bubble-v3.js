@@ -15,7 +15,7 @@ function restore(b){b.querySelectorAll(':scope > .'+shape).forEach(s=>s.remove()
 function draw(b){if(!saved.has(b)){saved.set(b,props.map(p=>[p,b.style.getPropertyValue(p),b.style.getPropertyPriority(p)]));for(const [p,v] of Object.entries({'background':'transparent','border-color':'transparent','border-image':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none'}))b.style.setProperty(p,v,'important');b.classList.add(cls);ro.observe(b);}
 let s=b.querySelector(':scope > .'+shape);if(!s){s=document.createElementNS(ns,'svg');s.classList.add(shape);s.setAttribute('aria-hidden','true');s.append(document.createElementNS(ns,'path'));b.prepend(s);}
 const w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;const x=-.25,y=-.25,R=w+.25,B=h+.25,r=Math.min(18,w/2,h/2),k=.55228475;
-const d=`M ${x+r} ${y} H ${R-r} C ${R-r+k*r} ${y} ${R} ${y+r-k*r} ${R} ${y+r} V ${B-r} C ${R} ${B-r+k*r} ${R-r+k*r} ${B} ${R-r} ${B} H ${x+r} C ${x+9} ${B} ${x+5} ${B+3} ${x-4} ${B+3} Q ${x-5} ${B+3} ${x-3} ${B+1} C ${x+1} ${B-2} ${x} ${B-8} ${x} ${B-r} V ${y+r} C ${x} ${y+r-k*r} ${x+r-k*r} ${y} ${x+r} ${y} Z`;
+const d=`M ${x+r} ${y} H ${R-r} C ${R-r+k*r} ${y} ${R} ${y+r-k*r} ${R} ${y+r} V ${B-r} C ${R} ${B-r+k*r} ${R-r+k*r} ${B} ${R-r} ${B} H ${x+11} C ${x+6} ${B} ${x+3} ${B+3} ${x-2} ${B+3} Q ${x-3} ${B+3} ${x-2} ${B+1} C ${x+1} ${B-2} ${x} ${B-6} ${x} ${B-r} V ${y+r} C ${x} ${y+r-k*r} ${x+r-k*r} ${y} ${x+r} ${y} Z`;
 for(const [p,v] of Object.entries({width:w,height:h,viewBox:`0 0 ${w} ${h}`}))s.setAttribute(p,v);
 for(const [p,v] of Object.entries({d,fill:'rgba(0,0,0,.28)',stroke:'rgba(255,255,255,.28)','stroke-width':'.75','stroke-linejoin':'round'}))s.firstElementChild.setAttribute(p,v);
 }
